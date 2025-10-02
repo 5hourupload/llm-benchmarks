@@ -1,5 +1,6 @@
 import logging
 import os
+import random
 import uuid # For run_id
 from dotenv import load_dotenv
 from tqdm import tqdm
@@ -30,9 +31,20 @@ def run_benchmarks(args, logger, dataset, solver: GSM8KSolver): # Added type hin
              logger.info("\nNo examples were processed that had extractable ground truth answers.")
         return
 
+    # Create indices for dataset access
+    indices = list(range(len(dataset)))
+    
+    # Shuffle indices if requested
+    if args.shuffle:
+        logger.info("Shuffling dataset examples...")
+        random.shuffle(indices)
+    
+    # Select the first num_to_run indices (after potential shuffling)
+    selected_indices = indices[:num_to_run]
+
     logger.info(f"Running benchmark on {num_to_run} examples...")
-    for i in tqdm(range(num_to_run), desc="Benchmarking Progress"):
-        example = dataset[i]
+    for idx in tqdm(selected_indices, desc="Benchmarking Progress"):
+        example = dataset[idx]
         question = example["question"]
         true_answer_full = example["answer"]
 
@@ -40,7 +52,7 @@ def run_benchmarks(args, logger, dataset, solver: GSM8KSolver): # Added type hin
 
         if result.extracted_true_answer is None:
             logger.warning(
-                f"Could not extract ground truth answer for example {i+1} (Q: {result.question[:50]}...). Skipping."
+                f"Could not extract ground truth answer for example index {idx} (Q: {result.question[:50]}...). Skipping."
             )
             logger.debug(f"  Skipped Question: {result.question}")
             logger.debug(f"  Full Ground Truth for Skipped: {result.true_answer_full}")
